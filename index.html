@@ -292,6 +292,15 @@ figcaption{font-size:12px;color:var(--muted);margin-top:10px}
 .pm.on .pt.us{animation:pulse 2.4s ease-in-out 1.6s infinite}
 .pm.on .pl{opacity:1;margin-top:0}
 .pm.on .pm-notes>div{opacity:1;transform:none}
+.pl small{overflow:hidden;max-height:4em;transition:opacity .5s ease,max-height .6s var(--ease)}
+/* after the intro the descriptions tuck away; hovering a point or name brings its line back */
+.pm.rest .pl small{opacity:0;max-height:0}
+.pm.rest .pl.show small{opacity:1;max-height:4em}
+.pm.rest .pl{pointer-events:auto;cursor:default}
+.pm .pt{cursor:default}
+.pm.rest .pt.show{transform:translate(-50%,-50%) scale(1.35);transition-delay:0s}
+.pm.rest .pl.show b{text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
+.pm .pt::after{content:"";position:absolute;inset:-10px}
 @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(111,99,216,.35)}50%{box-shadow:0 0 0 8px rgba(111,99,216,0)}}
 @media (prefers-reduced-motion:reduce){.pm *,.jm *{transition:none!important;animation:none!important}.pm .vx,.pm .hy,.pm .q,.pm .pm-notes>div{opacity:1!important;transform:none!important}.pm .pt{transform:translate(-50%,-50%)!important}.pm .pl{opacity:1!important}.jm .curve svg{clip-path:none!important}.jm .curve .dt{transform:none!important}.jm .curve .nv{opacity:1!important}}
 @media (max-width:760px){.pm{grid-template-columns:1fr}.pm-plotwrap{padding:16px 12px 14px 10px}.pl{white-space:normal}.pl b{font-size:12px;max-width:84px}.pl small{display:none}}
@@ -605,7 +614,7 @@ const CASE = {"users": [["The expert", "A senior engineer with deep knowledge of
     document.querySelectorAll('.pm .pt, .pm .pl').forEach((e,i) => e.style.setProperty('--k', Math.floor(i/2)));
     document.querySelectorAll('.pm .pm-notes>div').forEach((e,i) => e.style.setProperty('--k', i));
     if ('IntersectionObserver' in window) {
-      const mo = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { en.target.classList.add('on'); mo.unobserve(en.target); } }), {threshold:.35});
+      const mo = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { en.target.classList.add('on'); if (en.target.classList.contains('pm')) setTimeout(() => en.target.classList.add('rest'), 3400); mo.unobserve(en.target); } }), {threshold:.35});
       els.forEach(e => mo.observe(e));
     } else els.forEach(e => e.classList.add('on'));
   }
@@ -642,6 +651,17 @@ const CASE = {"users": [["The expert", "A senior engineer with deep knowledge of
   document.getElementById('pmPlot').insertAdjacentHTML('beforeend', P.map((p,i) =>
     `<span class="pt ${p.us?'us':''}" style="--k:${5-i};left:${p.x*100}%;top:${p.y*100}%"></span>` +
     `<span class="pl ${p.us?'us':''} ${p.left?'l':''}" style="--k:${5-i};left:calc(${p.x*100}% ${p.left?'- 14px':'+ 14px'});top:${p.y*100}%"><b>${e(p.n)}</b><small>${e(p.d)}</small></span>`).join(''));
+}
+
+// matrix hover: show a point's description while hovering its dot or name
+{
+  const plot = document.getElementById('pmPlot');
+  const dots = [...plot.querySelectorAll('.pt')], labs = [...plot.querySelectorAll('.pl')];
+  dots.forEach((d,i) => [d, labs[i]].forEach(el => {
+    el.addEventListener('mouseenter', () => { d.classList.add('show'); labs[i].classList.add('show'); });
+    el.addEventListener('mouseleave', () => { d.classList.remove('show'); labs[i].classList.remove('show'); });
+  }));
+  if (!('IntersectionObserver' in window)) document.querySelector('.pm').classList.add('rest');
 }
 
 // ---------- simple routing: #yc-startup opens the detail page ----------
