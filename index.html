@@ -204,6 +204,16 @@ figcaption{font-size:12px;color:var(--muted);margin-top:10px}
 .jm .q{color:#4a4653;font-style:italic}
 .jm .curve{grid-column:2 / -1;padding:0;height:110px;border-right:0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
 .jm .curve svg{width:100%;height:100%;display:block;overflow:visible}
+.jm .band{padding:0 0 6px;border-right:0;font-size:11px;color:var(--muted);letter-spacing:.02em}
+.jm .band span{display:block;padding:5px 9px;border-radius:6px;background:var(--matte);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jm .feel{display:block;margin-top:8px;font-size:11px;color:#9b97a3}
+/* journey curve draws itself when it scrolls into view */
+.jm .curve svg{clip-path:inset(0 100% 0 0);transition:clip-path 1.4s var(--ease) .2s}
+.jm.on .curve svg{clip-path:inset(0 0 0 0)}
+.jm .curve .dt{transform:scale(0);transition:transform .4s var(--ease);transition-delay:calc(.25s + var(--k) * .18s)}
+.jm.on .curve .dt{transform:none}
+.jm .curve .nv{opacity:0;transition:opacity .4s;transition-delay:calc(.35s + var(--k) * .18s)}
+.jm.on .curve .nv{opacity:1}
 /* flow */
 .flow{position:relative;aspect-ratio:1440/900;min-width:720px}
 .flow .cv{position:absolute;left:0;top:0;width:1440px;height:900px;transform-origin:0 0}
@@ -269,6 +279,21 @@ figcaption{font-size:12px;color:var(--muted);margin-top:10px}
 .pm-legend i.us{background:#fff;border:2px dashed var(--purple);width:12px;height:12px}
 .pm-src{font-size:11.5px;color:var(--muted);line-height:1.6;margin-top:10px}
 .pm-src a{color:inherit;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:2px}
+/* matrix motion on scroll: axes draw, target quadrant fills, points pop in one by one */
+.pm .vx{transform:scaleY(0);transform-origin:bottom;transition:transform .9s var(--ease)}
+.pm .hy{transform:scaleX(0);transform-origin:left;transition:transform .9s var(--ease) .1s}
+.pm .q{opacity:0;transform:scale(.85);transform-origin:0 100%;transition:opacity .8s ease .35s,transform 1s var(--ease) .35s}
+.pm .pt{transform:translate(-50%,-50%) scale(0);transition:transform .5s cubic-bezier(.3,1.6,.5,1);transition-delay:calc(.5s + var(--k) * .12s)}
+.pm .pl{opacity:0;margin-top:6px;transition:opacity .5s ease,margin-top .6s var(--ease);transition-delay:calc(.6s + var(--k) * .12s)}
+.pm .pm-notes>div{opacity:0;transform:translateY(10px);transition:opacity .6s ease,transform .7s var(--ease);transition-delay:calc(.4s + var(--k) * .12s)}
+.pm.on .vx,.pm.on .hy{transform:none}
+.pm.on .q{opacity:1;transform:none}
+.pm.on .pt{transform:translate(-50%,-50%) scale(1)}
+.pm.on .pt.us{animation:pulse 2.4s ease-in-out 1.6s infinite}
+.pm.on .pl{opacity:1;margin-top:0}
+.pm.on .pm-notes>div{opacity:1;transform:none}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(111,99,216,.35)}50%{box-shadow:0 0 0 8px rgba(111,99,216,0)}}
+@media (prefers-reduced-motion:reduce){.pm *,.jm *{transition:none!important;animation:none!important}.pm .vx,.pm .hy,.pm .q,.pm .pm-notes>div{opacity:1!important;transform:none!important}.pm .pt{transform:translate(-50%,-50%)!important}.pm .pl{opacity:1!important}.jm .curve svg{clip-path:none!important}.jm .curve .dt{transform:none!important}.jm .curve .nv{opacity:1!important}}
 @media (max-width:760px){.pm{grid-template-columns:1fr}.pm-plotwrap{padding:16px 12px 14px 10px}.pl{white-space:normal}.pl b{font-size:12px;max-width:84px}.pl small{display:none}}
 
 /* scroll into view */
@@ -361,6 +386,9 @@ figcaption{font-size:12px;color:var(--muted);margin-top:10px}
         <figcaption>Expert user journey. The line shows how the expert feels at each phase, from 1 (low) to 5 (high).</figcaption></figure>
       <p>Control came up first. Experts want to decide what is recorded and who sees it, so we ask for permissions once, before any recording starts. They also worry about being replaced, and if they can’t see what they get back, they have little reason to take part. So the system has to be useful to them. Time is the other cost. Capture and review have to fit around their day, so we put review in a single pass at the end of it.</p>
       <p>On the journey map, the lowest point was getting started. Thinking aloud feels unfamiliar, and experts want to begin quickly. After setup it gets easier, since saved permissions mean they never repeat it. The high point was sharing and finding gaps, where experts see the value of what they know.</p>
+      <p>We also mapped the new intern, who uses what experts capture. Their low points come on the first visit, when they hesitate to interrupt anyone, and when a result doesn’t match the example. Confidence comes back once a gap they report gets an answer.</p>
+      <figure class="wide"><div class="scrollx"><div class="jm" id="jm2"></div></div>
+        <figcaption>New intern user journey. First-time orientation, task-based guidance, then feedback and retry when gaps arise.</figcaption></figure>
     </section>
 
     <section class="dsec rv">
@@ -546,17 +574,41 @@ const CASE = {"users": [["The expert", "A senior engineer with deep knowledge of
   document.getElementById('mvp').innerHTML = CASE.mvp.map((x,i)=>card(x,i,1)).join('');
   // brief: split the HMW line into words for a word-by-word reveal
   document.querySelectorAll('.brief b').forEach(b => { b.innerHTML = b.textContent.split(' ').filter(Boolean).map((w,i) => `<span class="bw" style="--i:${i}">${escD(w)}</span>`).join(' '); });
-  // journey map
-  const J = CASE.journey, n = J.length;
-  const pts = J.map((p,i) => [ (i+.5)/n*100, 100 - (p[3]-1)/4*80 - 10 ]);
-  const curve = `<svg viewBox="0 0 100 100" preserveAspectRatio="none"><line x1="0" x2="100" y1="${100-(3-1)/4*80-10}" y2="${100-(3-1)/4*80-10}" stroke="var(--line)" stroke-dasharray="1.5 1.5" vector-effect="non-scaling-stroke"/><polyline points="${pts.map(p=>p.join(',')).join(' ')}" fill="none" stroke="var(--purple)" stroke-width="2.2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`;
-  const dots = pts.map((p,i)=>`<span style="position:absolute;left:${p[0]}%;top:${p[1]}%;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:var(--purple)"></span><span style="position:absolute;left:${p[0]}%;top:${p[1]}%;transform:translate(-50%,-150%);font-size:12px;color:var(--muted)">${J[i][3]}</span>`).join('');
-  document.getElementById('jm').innerHTML =
-    `<div class="lab"></div>` + J.map((p,i)=>`<div class="ph1"><small>Phase ${i+1}</small><b>${escD(p[0])}</b></div>`).join('') +
-    `<div class="lab">Doing</div>` + J.map(p=>`<div>${escD(p[1])}</div>`).join('') +
-    `<div class="lab">Thinking &amp; feeling</div>` + J.map(p=>`<div>${escD(p[2])}</div>`).join('') +
-    `<div class="lab">Feeling<br><span style="font-size:11px">1 low · 5 high</span></div><div class="curve" style="position:relative">${curve}${dots}</div>` +
-    `<div class="lab">Sample statements</div>` + J.map(p=>`<div class="q">${escD(p[4])}</div>`).join('');
+  // journey maps (expert + new intern)
+  const INTERN = [
+    ['Get oriented','Enter with company access; learn what expertise is available and its limits.','What can I access? Who can help when I am unsure?',2,'“Where can I find help with this system?”','Uncertain · Hesitates to interrupt'],
+    ['Find guidance','Describe the task or browse by system, module or issue type.','Which experience is relevant to my current task?',4,'“What should I check first in this module?”','Reassured · Wants a clear entry'],
+    ['Assess relevance','Check conditions, rationale, steps, risks, sources, versions and past cases.','Does this fit my situation? Why start with this step?',3,'“Does this case use the same system version?”','Learning · Still checks the fit'],
+    ['Try & check','Follow steps in a test environment. Compare results; pause if they differ.','The result is different. Did I miss a condition?',3,'“My result does not match the example.”','Concerned · Afraid of mistakes'],
+    ['Report a gap','If stuck or context is missing, link feedback to the specific step.','Will someone address this? What context should I add?',2,'“This step needs guidance for exceptions.”','Supported · Hopes for a response'],
+    ['Learn & retry','Review added context or past cases, retry the task and report the outcome.','Did this resolve it? Can I do it myself next time?',4,'“Now I understand why. I can try this myself.”','More confident once resolved']
+  ];
+  const renderJM = (el, J, bands) => {
+    const n = J.length, mid = 100-(3-1)/4*80-10;
+    const pts = J.map((p,i) => [ (i+.5)/n*100, 100 - (p[3]-1)/4*80 - 10 ]);
+    const curve = `<svg viewBox="0 0 100 100" preserveAspectRatio="none"><line x1="0" x2="100" y1="${mid}" y2="${mid}" stroke="var(--line)" stroke-dasharray="1.5 1.5" vector-effect="non-scaling-stroke"/><polyline points="${pts.map(p=>p.join(',')).join(' ')}" fill="none" stroke="var(--purple)" stroke-width="2.2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`;
+    const dots = pts.map((p,i)=>`<span class="dt" style="--k:${i};position:absolute;left:${p[0]}%;top:${p[1]}%;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:var(--purple)"></span><span class="nv" style="--k:${i};position:absolute;left:${p[0]}%;top:${p[1]}%;transform:translate(-50%,-150%);font-size:12px;color:var(--muted)">${J[i][3]}</span>`).join('');
+    el.innerHTML =
+      `<div class="lab band"></div>` + bands.map(([span,t])=>`<div class="band" style="grid-column:span ${span}"><span>${escD(t)}</span></div>`).join('') +
+      `<div class="lab"></div>` + J.map((p,i)=>`<div class="ph1"><small>Phase ${i+1}</small><b>${escD(p[0])}</b></div>`).join('') +
+      `<div class="lab">Doing</div>` + J.map(p=>`<div>${escD(p[1])}</div>`).join('') +
+      `<div class="lab">Thinking &amp; feeling</div>` + J.map(p=>`<div>${escD(p[2])}${p[5]?`<span class="feel">${escD(p[5])}</span>`:''}</div>`).join('') +
+      `<div class="lab">Feeling<br><span style="font-size:11px">1 low · 5 high</span></div><div class="curve" style="position:relative">${curve}${dots}</div>` +
+      `<div class="lab">Sample statements</div>` + J.map(p=>`<div class="q">${escD(p[4])}</div>`).join('');
+  };
+  const EXPERT = CASE.journey.map((p,i)=>p.concat([['Cautious · Wants control','Unfamiliar · Wants a quick start','Focused · Wants less effort','Concerned · Wants quick review','Sees value · Notices gaps','Clear purpose · Willing to help'][i]]));
+  renderJM(document.getElementById('jm'), EXPERT, [[2,'01 First use · Set once, adjust later'],[3,'02 Repeat · Capture → Review → Share'],[1,'03 Triggered by gaps']]);
+  renderJM(document.getElementById('jm2'), INTERN, [[1,'01 First visit'],[3,'02 Per task · Find → Assess → Try'],[2,'03 If gaps arise · Report and retry']]);
+  // motion triggers for the matrix and journey maps
+  {
+    const els = [...document.querySelectorAll('.pm, .jm')];
+    document.querySelectorAll('.pm .pt, .pm .pl').forEach((e,i) => e.style.setProperty('--k', Math.floor(i/2)));
+    document.querySelectorAll('.pm .pm-notes>div').forEach((e,i) => e.style.setProperty('--k', i));
+    if ('IntersectionObserver' in window) {
+      const mo = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { en.target.classList.add('on'); mo.unobserve(en.target); } }), {threshold:.35});
+      els.forEach(e => mo.observe(e));
+    } else els.forEach(e => e.classList.add('on'));
+  }
   // flow diagram (drawn at 1440×900, scaled to fit)
   const cv = document.getElementById('flowcv');
   cv.innerHTML = `<svg width="1440" height="900" style="position:absolute;left:0;top:0;overflow:visible"><defs><marker id="fa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#24222b" stroke-width="1.4"/></marker></defs>`
@@ -587,9 +639,9 @@ const CASE = {"users": [["The expert", "A senior engineer with deep knowledge of
     {n:'AWS IoT TwinMaker', d:'System data & operational views', x:.649, y:.863}
   ];
   const e = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  document.getElementById('pmPlot').insertAdjacentHTML('beforeend', P.map(p =>
-    `<span class="pt ${p.us?'us':''}" style="left:${p.x*100}%;top:${p.y*100}%"></span>` +
-    `<span class="pl ${p.us?'us':''} ${p.left?'l':''}" style="left:calc(${p.x*100}% ${p.left?'- 14px':'+ 14px'});top:${p.y*100}%"><b>${e(p.n)}</b><small>${e(p.d)}</small></span>`).join(''));
+  document.getElementById('pmPlot').insertAdjacentHTML('beforeend', P.map((p,i) =>
+    `<span class="pt ${p.us?'us':''}" style="--k:${5-i};left:${p.x*100}%;top:${p.y*100}%"></span>` +
+    `<span class="pl ${p.us?'us':''} ${p.left?'l':''}" style="--k:${5-i};left:calc(${p.x*100}% ${p.left?'- 14px':'+ 14px'});top:${p.y*100}%"><b>${e(p.n)}</b><small>${e(p.d)}</small></span>`).join(''));
 }
 
 // ---------- simple routing: #yc-startup opens the detail page ----------
