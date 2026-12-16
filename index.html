@@ -395,9 +395,7 @@ figcaption{font-size:12px;color:var(--muted);margin-top:10px}
         <figcaption>Expert user journey. The line shows how the expert feels at each phase, from 1 (low) to 5 (high).</figcaption></figure>
       <p>Control came up first. Experts want to decide what is recorded and who sees it, so we ask for permissions once, before any recording starts. They also worry about being replaced, and if they can’t see what they get back, they have little reason to take part. So the system has to be useful to them. Time is the other cost. Capture and review have to fit around their day, so we put review in a single pass at the end of it.</p>
       <p>On the journey map, the lowest point was getting started. Thinking aloud feels unfamiliar, and experts want to begin quickly. After setup it gets easier, since saved permissions mean they never repeat it. The high point was sharing and finding gaps, where experts see the value of what they know.</p>
-      <p>We also mapped the new intern, who uses what experts capture. Their low points come on the first visit, when they hesitate to interrupt anyone, and when a result doesn’t match the example. Confidence comes back once a gap they report gets an answer.</p>
-      <figure class="wide"><div class="scrollx"><div class="jm" id="jm2"></div></div>
-        <figcaption>New intern user journey. First-time orientation, task-based guidance, then feedback and retry when gaps arise.</figcaption></figure>
+      <p>We also mapped the new intern who uses this knowledge, but we chose to focus on the expert: the twin only works if experts take part, so their experience shaped every decision that follows.</p>
     </section>
 
     <section class="dsec rv">
@@ -607,7 +605,6 @@ const CASE = {"users": [["The expert", "A senior engineer with deep knowledge of
   };
   const EXPERT = CASE.journey.map((p,i)=>p.concat([['Cautious · Wants control','Unfamiliar · Wants a quick start','Focused · Wants less effort','Concerned · Wants quick review','Sees value · Notices gaps','Clear purpose · Willing to help'][i]]));
   renderJM(document.getElementById('jm'), EXPERT, [[2,'01 First use · Set once, adjust later'],[3,'02 Repeat · Capture → Review → Share'],[1,'03 Triggered by gaps']]);
-  renderJM(document.getElementById('jm2'), INTERN, [[1,'01 First visit'],[3,'02 Per task · Find → Assess → Try'],[2,'03 If gaps arise · Report and retry']]);
   // motion triggers for the matrix and journey maps
   {
     const els = [...document.querySelectorAll('.pm, .jm')];
